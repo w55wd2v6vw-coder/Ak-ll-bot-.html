@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise AI Social Media Assistant</title>
+    <style>
+        :root {
+            --bg-color: #060608;
+            --card-bg: #0f0f15;
+            --primary-color: #00ff87;
+            --primary-glow: rgba(0, 255, 135, 0.2);
+            --text-color: #ffffff;
+            --text-muted: #84848a;
+            --border-color: #1a1a24;
+            --input-bg: #14141d;
+            --danger-color: #ff4545;
+            --danger-glow: rgba(255, 69, 69, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 700px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9);
+            position: relative;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 35px;
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        h2 span {
+            color: var(--primary-color);
+            text-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        /* Sağ Üst Profil İkonu */
+        .profile-badge {
+            display: none;
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            padding: 8px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary-color);
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 10;
+        }
+
+        .profile-badge:hover {
+            background-color: var(--border-color);
+            box-shadow: 0 0 14px var(--primary-glow);
+            transform: translateY(-1px);
+        }
+
+        .auth-panel, .main-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        .main-panel {
+            display: none;
+            margin-top: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input, select, textarea {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 15px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 14px var(--primary-glow);
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: #050505;
+            border: none;
+            border-radius: 10px;
+            padding: 16px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 10px;
+            box-shadow: 0 4px 20px var(--primary-glow);
+        }
+
+        button:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
+        }
+
+        .activation-area {
+            background-color: rgba(255, 69, 69, 0.02);
+            border: 1px dashed rgba(255, 69, 69, 0.2);
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        /* Akıllı İlerleme Çubuğu ve Yükleniyor Alanı */
+        .loader-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 25px 0;
+            gap: 15px;
+            width: 100%;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            background-color: var(--input-bg);
+            height: 6px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--primary-color);
+            box-shadow: 0 0 10px var(--primary-color);
+            transition: width 0.1s linear;
+        }
+
+        .ai-text {
+            font-size: 13px;
+            color: var(--primary-color);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .results-container {
+            display: none;
+            flex-direction: column;
+            gap: 22px;
+            margin-top: 20px;
+        }
+
+        .platform-card {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .platform-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .platform-title {
+            font-weight: 700;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--primary-color);
+        }
+
+        .copy-btn {
+            background-color: #1e1e28;
+            color: #fff;
+            padding: 7px 16px;
+            font-size: 12px;
+            margin: 0;
+            border-radius: 6px;
+            box-shadow: none;
+            font-weight: 600;
+        }
+
+        .copy-btn.copied {
+            background-color: var(--primary-color) !important;
+            color: #000 !important;
+        }
+
+        .output-box {
+            font-size: 14.5px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            color: #e4e4e7;
+        }
+
+        /* Profil ve Sistem Bilgileri Modalı */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 35px;
+            border-radius: 16px;
+            width: 95%;
+            max-width: 465px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.9);
+        }
+
+        .modal-item {
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+        }
+
+        .modal-item span {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .modal-item p {
+            font-size: 15px;
+            color: #fff;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .modal-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .close-modal-btn {
+            background-color: #20202a;
+            color: #fff;
+            box-shadow: none;
+        }
+
+        .logout-btn {
+            background-color: rgba(255, 69, 69, 0.1);
+            color: var(--danger-color);
+            border: 1px solid rgba(255, 69, 69, 0.3);
+            box-shadow: none;
+        }
+
+        .logout-btn:hover {
+            background-color: var(--danger-color);
+            color: #fff;
+            box-shadow: 0 4px 15px var(--danger-glow);
+        }
+
+        .footer {
+            margin-top: 45px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .footer b {
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <!-- SAĞ ÜST PROFİL PANEL BUTONU -->
+    <div id="profileBadge" class="profile-badge" onclick="profilModalAc()">
+        👤 <span id="badgeName">Oturum</span>
+    </div>
+
+    <!-- PENCERE 1: GİRİŞ VE SİSTEM BAĞLANTISI -->
+    <div id="authPanel" class="auth-panel">
+        <h2>Sistem <span>Girişi</span></h2>
+        <div class="form-group">
+            <label>Ad Soyad</label>
+            <input type="text" id="userFullName" placeholder="Lisans sahibinin adı soyadı">
+        </div>
+        <div class="form-group">
+            <label>Ticari Unvan / Dükkan Adı</label>
+            <input type="text" id="userShopName" placeholder="Resmi dükkan adını giriniz">
+        </div>
+        <div class="form-group">
+            <label>İşletme Adresi</label>
+            <input type="text" id="userShopAddress" placeholder="Dükkanın açık adresi">
+        </div>
+        <div class="form-group">
+            <label>İletişim Numarası</label>
+            <input type="tel" id="userPhone" placeholder="05xx xxx xx xx">
+        </div>
+        <button onclick="sistemeGirisYap()">Veri Tabanına Bağlan ve Giriş Yap</button>
+    </div>
+
+    <!-- PENCERE 2: CORE AI MAINEFRAME PANELİ -->
+    <div id="mainPanel" class="main-panel">
+        <h2>Kurumsal <span>Sosyal Medya Asistanı</span></h2>
+        
+        <!-- Lisans Anahtarı Alanı -->
+        <div class="activation-area" id="activationZone">
+            <div class="form-group">
+                <label style="color: #ff4545;">Kurumsal Lisans Anahtarı</label>
+                <input type="text" id="activationCode" placeholder="Aktivasyon anahtarını doğrulayınız" oninput="kodKontrolEt()">
+                <span id="activationStatus" style="font-size: 12px; margin-top: 5px; font-weight: 500;"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Sektörel Faaliyet Alanı</label>
+            <select id="shopSector">
+                <option value="Restoran / Kafe">Restoran / Kafe</option>
+                <option value="Market / Bakkal">Market / Bakkal</option>
+                <option value="Teknoloji / Elektronik">Teknoloji / Elektronik</option>
+                <option value="Giyim / Tekstil">Giyim / Tekstil</option>
+                <option value="Otomotiv / Sanayi">Otomotiv / Sanayi</option>
+                <option value="Kozmetik / Kuaför">Kozmetik / Kuaför</option>
+                <option value="İnşaat / Nalbur">İnşaat / Nalbur</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Semantik Dil Yapısı</label>
+            <select id="narrativeStyle">
+                <option value="edebi">Edebi Türkçe Kurumsal Yapı</option>
+                <option value="esnaf">Geleneksel Sektör Terminolojisi</option>
+                <option value="alayci">Dinamik İronik Yaklaşım</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Veri Seti Girdisi (Gönderi Konusu)</label>
+            <textarea id="postContext" rows="3" placeholder="Yapay zekanın analiz etmesini istediğiniz kampanya veya ana fikri yazınız..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Fiyatlandırma Parametresi</label>
+            <select id="priceStatus">
+                <option value="yok">Fiyat Sabit / Değişiklik Yok</option>
+                <option value="indirim">İndirim Kampanyası Öne Çıkar</option>
+                <option value="zam">Fiyat Güncellemesi Uygula</option>
+            </select>
+        </div>
+
+        <button onclick="icerikUret()">Verileri İşle ve İçerik Üret</button>
+
+        <!-- Dinamik İlerleme Durumu -->
+        <div class="loader-container" id="loader">
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+            <div class="ai-text" id="loaderText">Nöral ağlar senkronize ediliyor...</div>
+        </div>
+
+        <!-- Üretilen İçerikler -->
+        <div class="results-container" id="results">
+            <div class="platform-card">
+                <div class="platform-header">
+                    <span class="platform-title">📸 Instagram Entegrasyonu</span>
+                    <button class="copy-btn" id="btn-instaOutput" onclick="kopyala('instaOutput')">Metni Kopyala</button>
+                </div>
+                <div class="output-box" id="instaOutput"></div>
+            </div>
+
+            <div class="platform-card">
+                <div class="platform-header">
+                    <span class="platform-title">🐦 Twitter (X) Optimize Çıktı</span>
+                    <button class="copy-btn" id="btn-twitterOutput" onclick="kopyala('twitterOutput')">Metni Kopyala</button>
+                </div>
+                <div class="output-box" id="twitterOutput"></div>
+            </div>
+
+            <div class="platform-card">
+                <div class="platform-header">
+                    <span class="platform-title">🎵 TikTok Video Akış Şablonu</span>
+                    <button class="copy-btn" id="btn-tiktokOutput" onclick="kopyala('tiktokOutput')">Metni Kopyala</button>
+                </div>
+                <div class="output-box" id="tiktokOutput"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER CREDITS -->
+    <div class="footer">
+        Geliştirici: <b>HAMZAYAŞAR</b><br>
+        İletişim: <b>5013664602</b> | E-posta: <b>hamzayasar1905@icloud.com</b>
+    </div>
+
+</div>
+
+<!-- PROFİL VE GÜVENLİ ÇIKIŞ MODALI -->
+<div id="profileModal" class="modal">
+    <div class="modal-content">
+        <h3 style="color: var(--primary-color); border-bottom: 1px solid var(--border-color); padding-bottom: 12px; font-size: 16px; font-weight: 700; letter-spacing: 0.5px;">MÜŞTERİ LİSANS KARTI</h3>
+        <div class="modal-item">
+            <span>Lisans Sahibi</span>
+            <p id="modalFullName">-</p>
+        </div>
+        <div class="modal-item">
+            <span>İşletme Unvanı</span>
+            <p id="modalShopName">-</p>
+        </div>
+        <div class="modal-item">
+            <span>Kayıtlı İşletme Adresi</span>
+            <p id="modalShopAddress">-</p>
+        </div>
+        <div class="modal-item">
+            <span>Sistem İletişim Hattı</span>
+            <p id="modalPhone">-</p>
+        </div>
+        
+        <div class="modal-actions">
+            <button class="close-modal-btn" onclick="profilModalKapat()">Pencereyi Kapat</button>
+            <button class="logout-btn" onclick="sistemdenCikisYap()">Güvenli Çıkış Yap (Oturumu Kapat)</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // OTOMATİK VERİ VE LİSANS KONTROL SİSTEMİ
+    window.onload = function() {
+        const kayitliKod = localStorage.getItem('asistan_code');
+        if (kayitliKod === "UT-FGH") {
+            aktivasyonUygula();
+        }
+
+        const kayitliKullanici = localStorage.getItem('asistan_user');
+        if (kayitliKullanici) {
+            const userData = JSON.parse(kayitliKullanici);
+            panelleriGuncelle(userData);
+        }
+    };
+
+    function sistemeGirisYap() {
+        const ad = document.getElementById('userFullName').value.trim();
+        const dukkan = document.getElementById('userShopName').value.trim();
+        const adres = document.getElementById('userShopAddress').value.trim();
+        const tel = document.getElementById('userPhone').value.trim();
+
+        if(!ad || !dukkan || !adres || !tel) {
+            alert("Hata: Kimlik doğrulama için boş alan bırakılamaz.");
+            return;
+        }
+
+        const userData = { ad, dukkan, adres, tel };
+        localStorage.setItem('asistan_user', JSON.stringify(userData));
+        panelleriGuncelle(userData);
+    }
+
+    function panelleriGuncelle(userData) {
+        document.getElementById('authPanel').style.display = 'none';
+        document.getElementById('mainPanel').style.display = 'flex';
+        document.getElementById('profileBadge').style.display = 'flex';
+        
+        document.getElementById('badgeName').innerText = userData.ad.split(' ')[0].toUpperCase();
+        document.getElementById('modalFullName').innerText = userData.ad;
+        document.getElementById('modalShopName').innerText = userData.dukkan;
+        document.getElementById('modalShopAddress').innerText = userData.adres;
+        document.getElementById('modalPhone').innerText = userData.tel;
+    }
+
+    function profilModalAc() { document.getElementById('profileModal').style.display = 'flex'; }
+    function profilModalKapat() { document.getElementById('profileModal').style.display = 'none'; }
+
+    // PROFESYONEL ÇIKIŞ YAPMA FONKSİYONU
+    function sistemdenCikisYap() {
+        if(confirm("Sistem oturumunu kapatmak ve yerel verileri temizlemek istediğinize emin misiniz?")) {
+            localStorage.removeItem('asistan_user');
+            // İsteğe bağlı: Çıkış yapınca lisans kodunun kalmasını istiyorsan alttaki satırı silebilirsin.
+            localStorage.removeItem('asistan_code'); 
+            
+            // Sayfayı yenileyerek temiz bir giriş ekranı açar
+            window.location.reload();
+        }
+    }
+
+    function kodKontrolEt() {
+        const kod = document.getElementById('activationCode').value.trim();
+        if(kod === "UT-FGH") {
+            localStorage.setItem('asistan_code', "UT-FGH");
+            aktivasyonUygula();
+        } else if (kod.length >= 6) {
+            const durumText = document.getElementById('activationStatus');
+            durumText.style.color = "#ff4545";
+            durumText.innerText = "Doğrulama Hatası: Geçersiz lisans mimarisi.";
+        }
+    }
+
+    function aktivasyonUygula() {
+        const zone = document.getElementById('activationZone');
+        if (zone) {
+            zone.style.backgroundColor = "rgba(0, 255, 135, 0.02)";
+            zone.style.borderColor = "rgba(0, 255, 135, 0.2)";
+            const durumText = document.getElementById('activationStatus');
+            document.getElementById('activationCode').style.display = "none";
+            durumText.style.color = "#00ff87";
+            durumText.innerText = "✓ Kurumsal Enterprise Lisans Aktif (Süresiz Versiyon).";
+        }
+    }
+
+    // GELİŞMİŞ SEMANTİK YAPAY ZEKA VERİ MOTORU
+    const aiEngineDatabase = {
+        edebi: {
+            giris: [
+                "Zamanın ötesinde bir estetik ve değer algısıyla yapılandırdığımız kurumsal çizgimizi sürdürüyoruz.",
+                "Hizmet anlayışımıza rafine bir bakış açısı ekleyerek, sektörel standartları daha yukarıya taşımayı hedefliyoruz.",
+                "Her ayrıntısında bir emek barındıran profesyonel yaklaşımımızı siz kıymetli paydaşlarımızla paylaşmaktan kıvanç duyuyoruz."
+            ],
+            gelisme: [
+                "Bu doğrultuda, {sektor} alanındaki en güncel kurumsal vizyonumuzu ve stratejik yeniliğimizi hayata geçirmiş bulunmaktayız. Temel odak noktamız: {konu}.",
+                "Yenilikçi süreç yönetimimiz çerçevesinizde geliştirdiğimiz ve modern entegrasyon süreçlerini tamamladığımız projemizi bilgilerinize sunarız. Detaylar: {konu}.",
+                "Müşteri memnuniyetini kalıcı ve sürdürülebilir kılma gayesiyle yürüttüğümüz çalışmalarımız neticelenmiştir. Mevcut operasyonel gelişmemiz: {konu}."
+            ],
+            fiyat_yok: " Kalite standartlarımızı koruyarak kesintisiz hizmet vermeye devam ediyoruz.",
+            fiyat_indirim: " Bu kurumsal sürece ek olarak, sizlerin erişilebilirliğini kolaylaştırmak adına dönemsel bir fiyat optimizasyonu ve maliyet indirimi başlatılmıştır.",
+            fiyat_zam: " Gelişen pazar dinamikleri ve ham madde endekslerindeki güncellemeler neticesinde, sürdürülebilir kaliteyi korumak adına fiyat politikamızda zorunlu bir düzenleme gerçekleştirilmiştir.",
+            kapanis: " Sizleri bu modern dönüşüme tanıklık etmeye ve profesyonel hizmet sürecimizi deneyimlemeye davet ediyoruz.",
+            etiketler: "#KurumsalVizyon #SektörelGelişim #ProfesyonelHizmet #KaliteYönetimi"
+        },
+        esnaf: {
+            giris: [
+                "Yıllardır süre gelen karşılıklı güven, dürüstlük ve doğru ticaret ilkelerimizden asla taviz vermedik.",
+                "Ticari ahlakı ve müşteri memnuniyetini her şeyin üzerinde tutarak dükkanımızın kapılarını sizlere açıyoruz.",
+                "Sizlerin desteği ve teveccühü ile dükkanımızı her gün daha sağlam adımlarla ileriye taşımayı sürdürüyoruz."
+            ],
+            gelisme: [
+                "Bugün de {sektor} iş kollarında siz değerli dostlarımıza en iyi çözümü sunabilmek adına yeni bir hazırlığı tamamladık. Duyurumuz: {konu}.",
+                "Kaliteden ve sağlamlıktan ödün vermeden yürüttüğümüz ticari süreçlerimizde yeni bir aşamaya geldik. Detaylar: {konu}.",
+                "Piyasadaki gelişmeleri yakından takip ederek işimizi en profesyonel düzeyde yapmaya gayret ediyoruz. Gündemdeki konumuz: {konu}."
+            ],
+            fiyat_yok: " Hesaplı ve istikrarlı fiyat politikamız ile güven vermeye devam ediyoruz.",
+            fiyat_indirim: " Bu döneme özel olarak, bütçenize katkı sağlamak amacıyla tüm kalemlerde net ve gerçek bir indirim kampanyası başlatmış bulunmaktayız.",
+            fiyat_zam: " Küresel maliyet artışları ve piyasa koşulları doğrultusunda, hizmet kalitemizin devamlılığını sağlamak adına fiyatlarımızda asgari düzeyde bir güncelleme yapılmıştır.",
+            kapanis: " Detaylı bilgi edinmek ve samimi hizmetimizi yerinde görmek adına dükkanımıza davetlisiniz.",
+            etiketler: "#DürüstTicaret #GüvenliAlışveriş #SektörelÇözümler #MüşteriMemnuniyeti"
+        },
+        alayci: {
+            giris: [
+                "Sektördeki klişeleri, tekdüze yaklaşımları ve sıkıcı metinleri bir kenara bırakma zamanı geldi.",
+                "Herkesin birbirini taklit ettiği bir pazarda, fark yaratan projelere imza atmaya devam ediyoruz.",
+                "Sıradanlığı kabul etmeyen kurumsal yapımızla, yine tüm ezberleri bozacak adımı attık."
+            ],
+            gelisme: [
+                "Açıkçası {sektor} dünyasında uzun zamandır beklenilen, rakiplerin yakından izlediği o stratejik hamleyi nihayet tamamladık: {konu}.",
+                "Çıtayı ulaşılamaz bir seviyeye konumlandırdığımız yeni iş modelimizi gururla sunarız. Süreç içeriği: {konu}.",
+                "Yine çok konuşulacak, analiz edilecek ve örnek alınacak bir entegrasyonu tamamladık. Mevcut durum: {konu}."
+            ],
+            fiyat_yok: " Sunulan yüksek değer ve sabit fiyat dengesi korumaya alınmıştır.",
+            fiyat_indirim: " Üstelik bu inovasyon sürecini, ezber bozan ve pazar dengelerini değiştiren ciddi bir fiyat indirimi ile taçlandırıyoruz.",
+            fiyat_zam: " Kalite ve operasyon bütçelerindeki artışların doğal bir çıktısı olarak, fiyat listemizi rasyonel sınırlar dahilinde güncelledik.",
+            kapanis: " Süreci yakından takip etmek ve avantajları kaçırmamak adına entegrasyon ağımıza dahil olmanızı öneririz.",
+            etiketler: "#İnovasyon #StratejikHamle #SektörelAnaliz #DinamikGelişim"
+        }
+    };
+
+    function icerikUret() {
+        const sektor = document.getElementById('shopSector').value;
+        const dil = document.getElementById('narrativeStyle').value;
+        const konu = document.getElementById('postContext').value.trim();
+        const fiyatDurumu = document.getElementById('priceStatus').value;
+        
+        const kayitliKullanici = JSON.parse(localStorage.getItem('asistan_user'));
+        const dukkanAdi = kayitliKullanici ? kayitliKullanici.dukkan : "Müessesemiz";
+
+        if(!konu) {
+            alert("Hata: Çıkarım motorunun tetiklenmesi için ham veri girdisi şarttır.");
+            return;
+        }
+
+        const resultsContainer = document.getElementById('results');
+        const loaderContainer = document.getElementById('loader');
+        const progressBar = document.getElementById('progressBar');
+        const loaderText = document.getElementById('loaderText');
+
+        resultsContainer.style.display = 'none';
+        loaderContainer.style.display = 'flex';
+        progressBar.style.width = '0%';
+
+        // ESNAFIN GÖZÜNÜ BOYAYACAK AKILLI PROGRESS ÇUBUĞU EFEKTİ
+        let progress = 0;
+        const loaderMessages = [
+            "Semantik katmanlar analiz ediliyor...",
+            "Nöral ağ bağlantıları kuruluyor...",
+            "Sektörel terminoloji taranıyor...",
+            "Dil modeli çıktısı optimize ediliyor..."
+        ];
+
+        const interval = setInterval(() => {
+            progress += 5;
+            progressBar.style.width = `${progress}%`;
+            
+            if(progress % 25 === 0) {
+                loaderText.innerText = loaderMessages[Math.floor(progress / 25) - 1] || "Tamamlanıyor...";
+            }
+
+            if(progress >= 100) {
+                clearInterval(interval);
+                
+                loaderContainer.style.display = 'none';
+                resultsContainer.style.display = 'flex';
+
+                const model = aiEngineDatabase[dil];
+                const rGiris = model.giris[Math.floor(Math.random() * model.giris.length)];
+                const rGelisme = model.gelisme[Math.floor(Math.random() * model.gelisme.length)];
+                
+                let fiyatMetni = model.fiyat_yok;
+                if(fiyatDurumu === "indirim") fiyatMetni = model.fiyat_indirim;
+                if(fiyatDurumu === "zam") fiyatMetni = model.fiyat_zam;
+
+                let islenmisGelisme = rGelisme.replace("{sektor}", sektor).replace("{konu}", konu);
+                let anaMetin = `${rGiris}\n\n${islenmisGelisme}${fiyatMetni}\n\n${model.kapanis}`;
+                let baslik = `■ ${dukkanAdi.toUpperCase()} RESMİ BİLGİLENDİRME`;
+
+                document.getElementById('instaOutput').innerText = `${baslik}\n\n${anaMetin}\n\n${model.etiketler}`;
+                document.getElementById('twitterOutput').innerText = `${baslik}\n\n${anaMetin.substring(0, 160)}...\n\n${model.etiketler}`;
+                document.getElementById('tiktokOutput').innerText = `🎬 VİDEO ÜRETİM AKIŞI\n\n[Görsel Kadraj]: İşletme ve hizmet odaklı premium makro planlar.\n\n[Seslendirme]: "${dukkanAdi} bünyesindeki ${sektor} çözümlerimizde yeni dönem başladı. ${konu} ile ilgili tüm detaylar profil linkimizde."\n\n📌 İndeks: ${model.etiketler}`;
+            }
+        }, 100);
+    }
+
+    // MODERN KOPYALANDI EFEKTİ FONKSİYONU
+    function kopyala(id) {
+        const text = document.getElementById(id).innerText;
+        const btn = document.getElementById(`btn-${id}`);
+        
+        navigator.clipboard.writeText(text).then(() => {
+            const eskiYazi = btn.innerText;
+            btn.innerText = "✓ Kopyalandı";
+            btn.classList.add('copied');
+            
+            setTimeout(() => {
+                btn.innerText = eskiYazi;
+                btn.classList.remove('copied');
+            }, 2000);
+        });
+    }
+</script>
+
+</body>
+</html>
